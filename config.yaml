@@ -33,9 +33,10 @@ schedule:
     - time: "12:00"
     - time: "19:00"
 
-# Every video has ONE level; all its questions match it. Levels rotate post by post
-# (easy -> medium -> hard -> easy ...), so each level shows up at different times of day.
-levels: [easy, medium, hard]
+# Every video has ONE level; all its questions match it. Levels rotate post by post through
+# this list (2 posts/day). Easy is listed twice so half of all posts are Easy:
+# noon = Easy every day, evening alternates Medium / Hard.
+levels: [easy, medium, easy, hard]
 
 # Theme rotates by weekday (in schedule.timezone). Colors: background top/bottom + accent.
 themes:
