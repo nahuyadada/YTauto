@@ -23,6 +23,12 @@ def main(argv=None):
     r.add_argument("--out")
     r.add_argument("--engine", choices=["kokoro", "fish"])
 
+    u = sub.add_parser("run", help="check + render + publish a quiz, then record it in history")
+    u.add_argument("quiz")
+    u.add_argument("--platforms", default="youtube,instagram,facebook")
+    u.add_argument("--privacy", help="override YouTube privacy (public/unlisted/private)")
+    u.add_argument("--dry-run", action="store_true", help="render only, do not upload")
+
     a = ap.parse_args(argv)
     cfg = load_config()
 
@@ -59,3 +65,57 @@ def main(argv=None):
         quiz = load_quiz(a.quiz)
         out = Path(a.out) if a.out else OUT / (Path(a.quiz).stem + ".mp4")
         Renderer(cfg, quiz, engine=a.engine).render(out)
+
+    elif a.cmd == "run":
+        run(cfg, a)
+
+
+def captions(quiz: dict, cfg: dict) -> tuple[str, str, list[str]]:
+    tags = quiz.get("hashtags") or ["#trivia", "#quiz", "#knowitowl"]
+    desc = quiz.get("description") or f"Can you beat the owl? Comment your score! Follow {cfg['brand']['handle']} for 2 quizzes a day."
+    long = f"{desc}\n\n{' '.join(tags)}"
+    return quiz["title"], long, [t.lstrip("#") for t in tags]
+
+
+def run(cfg, a):
+    import datetime as dt
+
+    from .quiz import QuizError, duplicates, load_quiz, record
+    from .render import Renderer
+
+    try:
+        quiz = load_quiz(a.quiz)
+    except QuizError as e:
+        sys.exit(f"INVALID: {e}")
+    if duplicates(quiz):
+        sys.exit("REPEATED QUESTIONS: " + " | ".join(duplicates(quiz)))
+    out = OUT / (Path(a.quiz).stem + ".mp4")
+    Renderer(cfg, quiz).render(out)
+    title, desc, tags = captions(quiz, cfg)
+    results, errors = {}, {}
+    if not a.dry_run:
+        wanted = [p.strip() for p in a.platforms.split(",") if p.strip()]
+        for platform in wanted:
+            try:
+                if platform == "youtube":
+                    from .publish import youtube
+
+                    results["youtube"] = youtube.upload(out, title, desc, tags,
+                                                        privacy=a.privacy or cfg["youtube"]["privacy"],
+                                                        category=cfg["youtube"]["category"])
+                elif platform in ("instagram", "facebook"):
+                    from .publish.meta import Meta
+
+                    m = Meta(cfg)
+                    if not (m.page_id and m.ig_id):
+                        raise RuntimeError("meta.page_id / meta.ig_user_id not set in config.yaml")
+                    ig_caption = f"{title}\n\n{desc}"
+                    results[platform] = (m.instagram_reel(out, ig_caption) if platform == "instagram"
+                                         else m.facebook_reel(out, ig_caption))
+            except Exception as e:  # keep going so one platform failing doesn't block the others
+                errors[platform] = str(e)[:500]
+        if results:
+            record(quiz, {"date": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "posts": results})
+    print(json.dumps({"video": str(out), "posted": results, "errors": errors}, indent=2))
+    if errors and not results:
+        sys.exit(1)

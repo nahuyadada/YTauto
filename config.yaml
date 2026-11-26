@@ -44,3 +44,13 @@ themes:
   friday:    {name: "Food & Drink",     bg: ["#D2483C", "#5A1712"], accent: "#FFD23F"}
   saturday:  {name: "Sports",           bg: ["#1F5FBF", "#0A2251"], accent: "#7CF29C"}
   sunday:    {name: "Mixed Bag",        bg: ["#C2378A", "#4A0F36"], accent: "#7FE7FF"}
+
+# Meta (Instagram + Facebook). IDs are not secret; the Page token is a network secret.
+meta:
+  graph_version: v23.0
+  page_id: null        # fill in
+  ig_user_id: null     # fill in
+
+youtube:
+  privacy: public      # forced to private by YouTube until the API audit is approved
+  category: "27"       # Education
