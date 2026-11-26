@@ -4,7 +4,7 @@ A quiz file (JSON) looks like:
 
 {
   "theme": "Geography",
-  "difficulty": "normal",            # normal | hard
+  "difficulty": "easy",              # easy | medium | hard (every question matches it)
   "intro": "Can you beat the owl? Four geography questions. Go!",   # optional
   "questions": [
     {"q": "What is the capital of Australia?",
@@ -46,6 +46,8 @@ def validate(quiz: dict) -> None:
     for key in ("theme", "questions", "title"):
         if key not in quiz:
             errs.append(f"missing '{key}'")
+    if str(quiz.get("difficulty", "medium")).lower() not in ("easy", "medium", "hard", "normal"):
+        errs.append("'difficulty' must be easy, medium or hard")
     qs = quiz.get("questions", [])
     if not 2 <= len(qs) <= 6:
         errs.append(f"need 2-6 questions, got {len(qs)}")

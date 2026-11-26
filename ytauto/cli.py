@@ -6,14 +6,14 @@ import json
 import sys
 from pathlib import Path
 
-from .config import OUT, current_slot, load_config, now_local, theme_key_for
+from .config import OUT, level_for, load_config, now_local, theme_key_for
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="ytauto")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    sub.add_parser("today", help="print today's theme, slot difficulty and recent questions (for quiz writing)")
+    sub.add_parser("today", help="print this slot's theme, level and recent questions (for quiz writing)")
 
     c = sub.add_parser("check", help="validate a quiz file and check for repeated questions")
     c.add_argument("quiz")
@@ -22,6 +22,7 @@ def main(argv=None):
     r.add_argument("quiz")
     r.add_argument("--out")
     r.add_argument("--engine", choices=["kokoro", "fish"])
+    r.add_argument("--level", choices=["easy", "medium", "hard"], help="override the quiz's level (for previews)")
 
     u = sub.add_parser("run", help="check + render + publish a quiz, then record it in history")
     u.add_argument("quiz")
@@ -49,11 +50,10 @@ def main(argv=None):
             print(f"(could not read past questions from YouTube: {e})", file=sys.stderr)
         now = now_local(cfg)
         key = theme_key_for(cfg, now)
-        slot = current_slot(cfg, now)
         print(json.dumps({
             "local_time": now.isoformat(timespec="minutes"),
             "theme": cfg["themes"][key]["name"],
-            "difficulty": slot["difficulty"],
+            "difficulty": level_for(cfg, now),
             "questions_per_video": cfg["video"]["questions_per_video"],
             "recent_questions_do_not_repeat": past,
         }, indent=2, ensure_ascii=False))
@@ -75,6 +75,8 @@ def main(argv=None):
         from .render import Renderer
 
         quiz = load_quiz(a.quiz)
+        if a.level:
+            quiz["difficulty"] = a.level
         out = Path(a.out) if a.out else OUT / (Path(a.quiz).stem + ".mp4")
         Renderer(cfg, quiz, engine=a.engine).render(out)
 

@@ -1,0 +1,25 @@
+{
+  "theme": "Food & Drink",
+  "difficulty": "easy",
+  "title": "EASY food quiz 🟢 Can you get 4/4? #shorts",
+  "description": "4 easy food questions, 5 seconds each. Comment your score! New quiz every day at 12 & 7 PM ET.",
+  "hashtags": ["#trivia", "#quiz", "#food", "#knowitowl", "#shorts"],
+  "questions": [
+    {"q": "Which fruit is the main ingredient in guacamole?",
+     "options": ["Avocado", "Banana", "Mango", "Lime"],
+     "answer": 0,
+     "fact": "Botanically, an avocado is a large berry with a single seed."},
+    {"q": "What is hummus mainly made from?",
+     "options": ["Lentils", "Chickpeas", "Green peas", "Rice"],
+     "answer": 1,
+     "fact": "The word hummus simply means chickpea in Arabic."},
+    {"q": "Which country is pizza originally from?",
+     "options": ["France", "Greece", "Italy", "Spain"],
+     "answer": 2,
+     "fact": "Modern pizza was born in Naples, home of the classic Margherita."},
+    {"q": "What color is the inside of a common kiwi fruit?",
+     "options": ["Orange", "Green", "Purple", "White"],
+     "answer": 1,
+     "fact": "Golden kiwis exist too, and they taste sweeter and less tangy."}
+  ]
+}

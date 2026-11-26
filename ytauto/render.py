@@ -11,7 +11,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 from . import audio as A
-from .config import OUT, hex_rgb, theme_by_name
+from .config import OUT, hex_rgb, normalize_level, theme_by_name
 from .graphics import (INK, clamp01, ease_out_back, ease_out_cubic, fade, fit, draw_lines, font, gradient,
                        paste_center, pill, pulse, rounded, scaled, shadowed, text_sprite)
 from .owl import draw_owl
@@ -19,6 +19,12 @@ from .quiz import LETTERS
 from .tts import TTS
 
 GREEN = (46, 204, 113)
+ORANGE = (255, 150, 30)
+LEVEL_STYLE = {  # label shown on video, badge color
+    "easy": ("EASY", GREEN),
+    "medium": ("MEDIUM", ORANGE),
+    "hard": ("HARD MODE", (235, 77, 75)),
+}
 RED = (235, 77, 75)
 WHITE = (255, 255, 255)
 NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six"]
@@ -40,7 +46,8 @@ class Renderer:
         self.T = v["countdown_seconds"]
         self.theme = theme_by_name(cfg, quiz["theme"])
         self.accent = hex_rgb(self.theme["accent"])
-        self.hard = quiz.get("difficulty") == "hard"
+        self.level = normalize_level(quiz.get("difficulty"))
+        self.hard = self.level == "hard"
         self.tts = TTS(cfg, engine)
         self.rng = random.Random(seed if seed is not None else hash(quiz["title"]))
         self.scenes: list[Scene] = []
@@ -51,10 +58,12 @@ class Renderer:
         n = len(q["questions"])
         self.lines = []  # (text, at)
         theme = self.theme["name"]
-        intro = q.get("intro") or (
-            f"Hard mode! {NUMBER_WORDS[n].capitalize()} {theme} questions. Go!"
-            if self.hard else
-            f"Can you beat the owl? {NUMBER_WORDS[n].capitalize()} {theme} questions. Go!")
+        count = NUMBER_WORDS[n].capitalize()
+        intro = q.get("intro") or {
+            "easy": f"Easy {theme} quiz! {count} questions. Can you beat the owl? Go!",
+            "medium": f"Medium {theme} quiz! {count} questions. Can you beat the owl? Go!",
+            "hard": f"Hard mode! {count} {theme} questions. Only true know-it-alls get these. Go!",
+        }[self.level]
         outro = q.get("outro") or "How many did you get? Comment your score, and follow for more. Hoo hoo!"
         voiced = {}
         texts = [intro, outro]
@@ -126,8 +135,10 @@ class Renderer:
         n = len(self.quiz["questions"])
         self.sub = text_sprite(f"{n} questions  ·  {self.T} seconds each", 52, WHITE, 500)
         self.beat = text_sprite("CAN YOU BEAT THE OWL?", 64, acc, 700, stroke=5, stroke_fill=INK)
-        self.hard_pill = pill("HARD MODE", 54, RED, WHITE, 36, 16, 700)
-        self.theme_pill = pill(theme_label + ("  ·  HARD" if self.hard else ""), 40, (0, 0, 0, 90), WHITE, 28, 14, 600)
+        label, color = LEVEL_STYLE[self.level]
+        self.level_pill = pill(label, 58, color, WHITE, 40, 16, 700)
+        self.level_chip = pill(label, 34, color, WHITE, 24, 10, 700)
+        self.theme_pill = pill(theme_label, 40, (0, 0, 0, 90), WHITE, 28, 14, 600)
         self.qpills = [pill(f"QUESTION {i + 1}/{n}", 40, (255, 255, 255, 235), INK, 28, 14, 700) for i in range(n)]
 
         self.cards, self.opts = [], []
@@ -227,11 +238,10 @@ class Renderer:
         a2 = ease_out_back((lt - 0.8) / 0.4)
         if a2 > 0.01:
             paste_center(img, scaled(self.beat, a2), self.W / 2, 1320)
-        if self.hard:
-            a3 = ease_out_back((lt - 1.0) / 0.4)
-            if a3 > 0.01:
-                wob = math.sin(t * 9) * 0.04
-                paste_center(img, scaled(self.hard_pill, a3 * (1 + wob)), self.W / 2, 1430)
+        a3 = ease_out_back((lt - 1.0) / 0.4)
+        if a3 > 0.01:
+            wob = math.sin(t * 9) * 0.04 if self.hard else 0.0
+            paste_center(img, scaled(self.level_pill, a3 * (1 + wob)), self.W / 2, 1435)
 
     def _draw_question(self, img, t, s):
         lt = t - s.start
@@ -242,6 +252,8 @@ class Renderer:
         img.alpha_composite(fade(self.qpills[i], a), (60, 92))
         tp = self.theme_pill
         img.alpha_composite(fade(tp, a), (self.W - 60 - tp.width, 92))
+        lc = self.level_chip
+        img.alpha_composite(fade(lc, a), (self.W - 60 - lc.width, 92 + tp.height + 12))
         # question card
         kc = ease_out_back(lt / 0.4)
         card = self.cards[i]

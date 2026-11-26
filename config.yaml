@@ -31,9 +31,11 @@ schedule:
   timezone: America/New_York
   slots:
     - time: "12:00"
-      difficulty: normal
     - time: "19:00"
-      difficulty: hard     # evening post = "Hard Mode"
+
+# Every video has ONE level; all its questions match it. Levels rotate post by post
+# (easy -> medium -> hard -> easy ...), so each level shows up at different times of day.
+levels: [easy, medium, hard]
 
 # Theme rotates by weekday (in schedule.timezone). Colors: background top/bottom + accent.
 themes:

@@ -51,3 +51,20 @@ def current_slot(cfg: dict, when: dt.datetime | None = None) -> dict:
         return abs(h * 60 + m - minutes)
 
     return min(cfg["schedule"]["slots"], key=dist)
+
+
+LEVELS = ("easy", "medium", "hard")
+
+
+def normalize_level(level: str | None) -> str:
+    level = (level or "medium").lower()
+    return {"normal": "medium"}.get(level, level)
+
+
+def level_for(cfg: dict, when: dt.datetime | None = None) -> str:
+    """Rotate levels post by post: each day has len(slots) posts, counted continuously."""
+    when = when or now_local(cfg)
+    slots = cfg["schedule"]["slots"]
+    idx = slots.index(current_slot(cfg, when))
+    levels = cfg.get("levels", list(LEVELS))
+    return levels[(when.date().toordinal() * len(slots) + idx) % len(levels)]
