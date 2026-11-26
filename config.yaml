@@ -48,8 +48,8 @@ themes:
 # Meta (Instagram + Facebook). IDs are not secret; the Page token is a network secret.
 meta:
   graph_version: v23.0
-  page_id: null        # fill in
-  ig_user_id: null     # fill in
+  page_id: "1234170043106947"       # Facebook Page "Shorts4U"
+  ig_user_id: "17841415700893946"   # linked Instagram business account
 
 youtube:
   privacy: public      # forced to private by YouTube until the API audit is approved
