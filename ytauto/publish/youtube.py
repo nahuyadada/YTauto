@@ -1,0 +1,62 @@
+"""YouTube Shorts upload via the Data API v3 (resumable upload).
+
+Credentials:
+  * Client ID + secret: saved as a network secret (HTTP Basic) on oauth2.googleapis.com, so the
+    cloud proxy injects them. Locally you can set YT_CLIENT_ID / YT_CLIENT_SECRET instead.
+  * YT_REFRESH_TOKEN: environment variable (from the OAuth Playground, scopes youtube.upload + youtube.readonly).
+"""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+import requests
+
+TOKEN_URL = "https://oauth2.googleapis.com/token"
+UPLOAD_URL = "https://www.googleapis.com/upload/youtube/v3/videos"
+
+
+def access_token() -> str:
+    refresh = os.environ.get("YT_REFRESH_TOKEN")
+    if not refresh:
+        raise RuntimeError("YT_REFRESH_TOKEN is not set (add it in the ytauto environment's variables)")
+    cid = os.environ.get("YT_CLIENT_ID", "proxy-injected")
+    secret = os.environ.get("YT_CLIENT_SECRET", "proxy-injected")
+    r = requests.post(TOKEN_URL, auth=(cid, secret),
+                      data={"grant_type": "refresh_token", "refresh_token": refresh}, timeout=30)
+    if r.status_code != 200:
+        raise RuntimeError(f"YouTube token refresh failed: {r.status_code} {r.text[:300]}")
+    return r.json()["access_token"]
+
+
+def channel(token: str | None = None) -> dict:
+    token = token or access_token()
+    r = requests.get("https://www.googleapis.com/youtube/v3/channels", params={"part": "snippet", "mine": "true"},
+                     headers={"Authorization": f"Bearer {token}"}, timeout=30)
+    r.raise_for_status()
+    items = r.json().get("items", [])
+    return {"id": items[0]["id"], "title": items[0]["snippet"]["title"]} if items else {}
+
+
+def upload(video: Path, title: str, description: str, tags: list[str], privacy: str = "public",
+           category: str = "27") -> dict:
+    token = access_token()
+    size = Path(video).stat().st_size
+    meta = {
+        "snippet": {"title": title[:100], "description": description[:5000], "tags": tags[:30],
+                    "categoryId": category},  # 27 = Education
+        "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": False, "embeddable": True},
+    }
+    r = requests.post(UPLOAD_URL, params={"uploadType": "resumable", "part": "snippet,status"}, json=meta,
+                      headers={"Authorization": f"Bearer {token}", "X-Upload-Content-Type": "video/mp4",
+                               "X-Upload-Content-Length": str(size)}, timeout=60)
+    if r.status_code != 200:
+        raise RuntimeError(f"YouTube upload init failed: {r.status_code} {r.text[:500]}")
+    with open(video, "rb") as f:
+        up = requests.put(r.headers["Location"], data=f, timeout=600,
+                          headers={"Authorization": f"Bearer {token}", "Content-Type": "video/mp4"})
+    if up.status_code not in (200, 201):
+        raise RuntimeError(f"YouTube upload failed: {up.status_code} {up.text[:500]}")
+    body = up.json()
+    return {"id": body["id"], "url": f"https://youtube.com/shorts/{body['id']}",
+            "privacy": body.get("status", {}).get("privacyStatus")}
