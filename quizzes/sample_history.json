@@ -1,0 +1,25 @@
+{
+  "theme": "History",
+  "difficulty": "normal",
+  "title": "Only history buffs get 4/4 🏛️ #shorts",
+  "description": "Can you beat the owl? 4 history questions, 5 seconds each. Comment your score!",
+  "hashtags": ["#trivia", "#quiz", "#history", "#knowitowl", "#shorts"],
+  "questions": [
+    {"q": "Which ancient wonder stood in Alexandria, Egypt?",
+     "options": ["Hanging Gardens", "The Lighthouse", "The Colossus", "Temple of Artemis"],
+     "answer": 1,
+     "fact": "It stood for about 1,500 years before earthquakes toppled it."},
+    {"q": "Who was the first person to walk on the Moon?",
+     "options": ["Buzz Aldrin", "Yuri Gagarin", "Neil Armstrong", "John Glenn"],
+     "answer": 2,
+     "fact": "Buzz Aldrin stepped out about nineteen minutes later."},
+    {"q": "In which year did the Great Fire of London happen?",
+     "options": ["1566", "1666", "1766", "1866"],
+     "answer": 1,
+     "fact": "About 13,000 houses burned, yet records list only six deaths."},
+    {"q": "Which civilization built Machu Picchu?",
+     "options": ["The Aztecs", "The Maya", "The Inca", "The Olmecs"],
+     "answer": 2,
+     "fact": "It sits about 2,400 meters above sea level."}
+  ]
+}

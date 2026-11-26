@@ -1,0 +1,46 @@
+# Know-It-Owl — automated trivia Shorts / Reels
+brand:
+  name: "Know-It-Owl"
+  handle: "@KnowItOwl"
+  tagline: "Out-smart the owl. Twice a day."
+
+video:
+  width: 1080
+  height: 1920
+  fps: 30
+  questions_per_video: 4
+  countdown_seconds: 5
+
+tts:
+  engine: kokoro          # kokoro | fish
+  kokoro:
+    voice: bm_george      # smug British professor
+    speed: 1.12
+    lang: en-gb
+  fish:
+    reference_id: 55046bd7267d4a618380d1e8f93a056a
+    model: s1
+
+audio:
+  music: true             # synthesized bed; drop .wav/.mp3 files in assets/music to use your own
+  music_volume: 0.10
+  sfx_volume: 0.55
+  loudness_lufs: -14
+
+schedule:
+  timezone: America/New_York
+  slots:
+    - time: "12:00"
+      difficulty: normal
+    - time: "19:00"
+      difficulty: hard     # evening post = "Hard Mode"
+
+# Theme rotates by weekday (in schedule.timezone). Colors: background top/bottom + accent.
+themes:
+  monday:    {name: "Geography",        bg: ["#0F6E7A", "#06343F"], accent: "#FFC53D"}
+  tuesday:   {name: "Science & Nature", bg: ["#2E8B57", "#0D3B25"], accent: "#FFE066"}
+  wednesday: {name: "Movies & TV",      bg: ["#6A3FB5", "#2A1352"], accent: "#FF6FAE"}
+  thursday:  {name: "History",          bg: ["#2B4C7E", "#0F1A33"], accent: "#FFD27A"}
+  friday:    {name: "Food & Drink",     bg: ["#D2483C", "#5A1712"], accent: "#FFD23F"}
+  saturday:  {name: "Sports",           bg: ["#1F5FBF", "#0A2251"], accent: "#7CF29C"}
+  sunday:    {name: "Mixed Bag",        bg: ["#C2378A", "#4A0F36"], accent: "#7FE7FF"}
