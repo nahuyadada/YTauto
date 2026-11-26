@@ -35,6 +35,13 @@ def main(argv=None):
     if a.cmd == "today":
         from .quiz import recent_questions
 
+        past = recent_questions()
+        try:
+            from .publish import youtube
+
+            past = list(dict.fromkeys(youtube.recent_questions() + past))
+        except Exception as e:
+            print(f"(could not read past questions from YouTube: {e})", file=sys.stderr)
         now = now_local(cfg)
         key = theme_key_for(cfg, now)
         slot = current_slot(cfg, now)
@@ -43,7 +50,7 @@ def main(argv=None):
             "theme": cfg["themes"][key]["name"],
             "difficulty": slot["difficulty"],
             "questions_per_video": cfg["video"]["questions_per_video"],
-            "recent_questions_do_not_repeat": recent_questions(),
+            "recent_questions_do_not_repeat": past,
         }, indent=2, ensure_ascii=False))
 
     elif a.cmd == "check":
@@ -73,7 +80,8 @@ def main(argv=None):
 def captions(quiz: dict, cfg: dict) -> tuple[str, str, list[str]]:
     tags = quiz.get("hashtags") or ["#trivia", "#quiz", "#knowitowl"]
     desc = quiz.get("description") or f"Can you beat the owl? Comment your score! Follow {cfg['brand']['handle']} for 2 quizzes a day."
-    long = f"{desc}\n\n{' '.join(tags)}"
+    qlist = "\n".join(f"Q{i}. {q['q']}" for i, q in enumerate(quiz["questions"], 1))
+    long = f"{desc}\n\nIn this quiz:\n{qlist}\n\n{' '.join(tags)}"
     return quiz["title"], long, [t.lstrip("#") for t in tags]
 
 
@@ -89,6 +97,20 @@ def run(cfg, a):
         sys.exit(f"INVALID: {e}")
     if duplicates(quiz):
         sys.exit("REPEATED QUESTIONS: " + " | ".join(duplicates(quiz)))
+    try:
+        import re as _re
+
+        from .publish import youtube
+
+        norm = lambda t: _re.sub(r"[^a-z0-9 ]", "", t.lower()).strip()
+        seen = {norm(q) for q in youtube.recent_questions()}
+        rep = [q["q"] for q in quiz["questions"] if norm(q["q"]) in seen]
+        if rep:
+            sys.exit("REPEATED QUESTIONS (already on YouTube): " + " | ".join(rep))
+    except SystemExit:
+        raise
+    except Exception as e:
+        print(f"(could not check YouTube history: {e})", file=sys.stderr)
     out = OUT / (Path(a.quiz).stem + ".mp4")
     Renderer(cfg, quiz).render(out)
     title, desc, tags = captions(quiz, cfg)

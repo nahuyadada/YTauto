@@ -60,3 +60,24 @@ def upload(video: Path, title: str, description: str, tags: list[str], privacy: 
     body = up.json()
     return {"id": body["id"], "url": f"https://youtube.com/shorts/{body['id']}",
             "privacy": body.get("status", {}).get("privacyStatus")}
+
+
+def recent_questions(limit: int = 50) -> list[str]:
+    """Questions from the channel's recent uploads (each description lists them as 'Q1. ...')."""
+    import re
+
+    token = access_token()
+    h = {"Authorization": f"Bearer {token}"}
+    ch = requests.get("https://www.googleapis.com/youtube/v3/channels",
+                      params={"part": "contentDetails", "mine": "true"}, headers=h, timeout=30).json()
+    uploads = ch["items"][0]["contentDetails"]["relatedPlaylists"]["uploads"]
+    qs, page = [], None
+    while len(qs) < limit * 5:
+        r = requests.get("https://www.googleapis.com/youtube/v3/playlistItems", headers=h, timeout=30, params={
+            "part": "snippet", "playlistId": uploads, "maxResults": 50, **({"pageToken": page} if page else {})}).json()
+        for it in r.get("items", []):
+            qs += re.findall(r"^Q\d+\. (.+)$", it["snippet"].get("description", ""), flags=re.M)
+        page = r.get("nextPageToken")
+        if not page or len(r.get("items", [])) == 0:
+            break
+    return qs
