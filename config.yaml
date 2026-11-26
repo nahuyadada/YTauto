@@ -15,7 +15,7 @@ tts:
   engine: kokoro          # kokoro | fish
   kokoro:
     voice: bm_george      # smug British professor
-    speed: 1.12
+    speed: 1.30
     lang: en-gb
   fish:
     reference_id: 55046bd7267d4a618380d1e8f93a056a
