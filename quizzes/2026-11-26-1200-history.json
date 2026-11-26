@@ -1,0 +1,25 @@
+{
+  "theme": "History",
+  "difficulty": "normal",
+  "title": "Only history buffs get 4/4 🏛️ Can you beat the owl? #shorts",
+  "description": "4 history questions, 5 seconds each. Comment your score! New quiz every day at 12 & 7 PM ET.",
+  "hashtags": ["#trivia", "#quiz", "#history", "#knowitowl", "#shorts"],
+  "questions": [
+    {"q": "Which country gave the Statue of Liberty to the United States?",
+     "options": ["England", "Spain", "France", "Italy"],
+     "answer": 2,
+     "fact": "It was dedicated in 1886, and its copper skin slowly weathered to green."},
+    {"q": "Who was the first emperor of Rome?",
+     "options": ["Julius Caesar", "Augustus", "Nero", "Caligula"],
+     "answer": 1,
+     "fact": "Julius Caesar was never emperor. His heir Augustus took power in 27 BC."},
+    {"q": "In which year did the Berlin Wall fall?",
+     "options": ["1979", "1985", "1989", "1991"],
+     "answer": 2,
+     "fact": "Germany officially reunified less than a year later, in October 1990."},
+    {"q": "Which ship sank on its maiden voyage in 1912?",
+     "options": ["Lusitania", "Titanic", "Britannic", "Olympic"],
+     "answer": 1,
+     "fact": "Its wreck wasn't found until 1985, about 3,800 meters down."}
+  ]
+}

@@ -1,7 +1,7 @@
 # Know-It-Owl — automated trivia Shorts / Reels
 brand:
   name: "Know-It-Owl"
-  handle: "@KnowItOwl"
+  handle: "Know-It-Owl"   # shown as "Follow Know-It-Owl" (IG is @mr.knowitowl_)
   tagline: "Out-smart the owl. Twice a day."
 
 video:

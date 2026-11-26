@@ -29,6 +29,11 @@ def main(argv=None):
     u.add_argument("--privacy", help="override YouTube privacy (public/unlisted/private)")
     u.add_argument("--dry-run", action="store_true", help="render only, do not upload")
 
+    po = sub.add_parser("post", help="retry posting an already-run quiz to specific platforms (no re-check)")
+    po.add_argument("quiz")
+    po.add_argument("--platforms", required=True)
+    po.add_argument("--privacy")
+
     a = ap.parse_args(argv)
     cfg = load_config()
 
@@ -76,6 +81,10 @@ def main(argv=None):
     elif a.cmd == "run":
         run(cfg, a)
 
+    elif a.cmd == "post":
+        a.dry_run = False
+        run(cfg, a, skip_checks=True)
+
 
 def captions(quiz: dict, cfg: dict) -> tuple[str, str, list[str]]:
     tags = quiz.get("hashtags") or ["#trivia", "#quiz", "#knowitowl"]
@@ -85,7 +94,7 @@ def captions(quiz: dict, cfg: dict) -> tuple[str, str, list[str]]:
     return quiz["title"], long, [t.lstrip("#") for t in tags]
 
 
-def run(cfg, a):
+def run(cfg, a, skip_checks=False):
     import datetime as dt
 
     from .quiz import QuizError, duplicates, load_quiz, record
@@ -95,9 +104,11 @@ def run(cfg, a):
         quiz = load_quiz(a.quiz)
     except QuizError as e:
         sys.exit(f"INVALID: {e}")
-    if duplicates(quiz):
+    if not skip_checks and duplicates(quiz):
         sys.exit("REPEATED QUESTIONS: " + " | ".join(duplicates(quiz)))
     try:
+        if skip_checks:
+            raise LookupError("skipped")
         import re as _re
 
         from .publish import youtube
@@ -109,10 +120,13 @@ def run(cfg, a):
             sys.exit("REPEATED QUESTIONS (already on YouTube): " + " | ".join(rep))
     except SystemExit:
         raise
+    except LookupError:
+        pass
     except Exception as e:
         print(f"(could not check YouTube history: {e})", file=sys.stderr)
     out = OUT / (Path(a.quiz).stem + ".mp4")
-    Renderer(cfg, quiz).render(out)
+    if not (skip_checks and out.exists()):
+        Renderer(cfg, quiz).render(out)
     title, desc, tags = captions(quiz, cfg)
     results, errors = {}, {}
     if not a.dry_run:
@@ -136,7 +150,7 @@ def run(cfg, a):
                                          else m.facebook_reel(out, ig_caption))
             except Exception as e:  # keep going so one platform failing doesn't block the others
                 errors[platform] = str(e)[:500]
-        if results:
+        if results and not skip_checks:
             record(quiz, {"date": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "posts": results})
     print(json.dumps({"video": str(out), "posted": results, "errors": errors}, indent=2))
     if errors and not results:
