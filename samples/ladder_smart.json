@@ -1,0 +1,19 @@
+{
+  "kind": "text",
+  "banner": "HOW SMART ARE YOU?",
+  "theme": "Mixed Bag",
+  "intro": "Ten questions. They get harder. Only one percent get number ten!",
+  "outro": "How many did you get? Comment your score!",
+  "items": [
+    {"q": "How many legs does a spider have?", "answer": "8", "say": "Eight!"},
+    {"q": "What is the largest planet in our solar system?", "answer": "Jupiter"},
+    {"q": "What do bees make?", "answer": "Honey"},
+    {"q": "What is the capital of Canada?", "answer": "Ottawa"},
+    {"q": "How many bones are in the adult human body?", "answer": "206"},
+    {"q": "What is the hardest natural substance?", "answer": "Diamond"},
+    {"q": "What is the smallest country in the world?", "answer": "Vatican City"},
+    {"q": "Which element has the chemical symbol K?", "answer": "Potassium"},
+    {"q": "In which country is the ancient city of Petra?", "answer": "Jordan"},
+    {"q": "Which letter is not in any U.S. state name?", "answer": "Q", "say": "The letter Q!"}
+  ]
+}

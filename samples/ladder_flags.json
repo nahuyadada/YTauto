@@ -1,0 +1,20 @@
+{
+  "kind": "flags",
+  "banner": "FLAG QUIZ",
+  "theme": "Geography",
+  "intro": "Name these ten flags! They get harder. Only one percent get number ten!",
+  "outro": "How many did you get? Comment your score!",
+  "final_fact": "Chad's flag is almost identical, just a slightly darker blue.",
+  "items": [
+    {"answer": "Japan", "flag": "Japan"},
+    {"answer": "France", "flag": "France"},
+    {"answer": "Germany", "flag": "Germany"},
+    {"answer": "Italy", "flag": "Italy"},
+    {"answer": "Sweden", "flag": "Sweden"},
+    {"answer": "Switzerland", "flag": "Switzerland"},
+    {"answer": "Nigeria", "flag": "Nigeria"},
+    {"answer": "Austria", "flag": "Austria"},
+    {"answer": "Estonia", "flag": "Estonia"},
+    {"answer": "Romania", "flag": "Romania", "say": "It's Romania, not Chad!"}
+  ]
+}
