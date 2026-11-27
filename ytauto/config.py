@@ -61,10 +61,21 @@ def normalize_level(level: str | None) -> str:
     return {"normal": "medium"}.get(level, level)
 
 
-def level_for(cfg: dict, when: dt.datetime | None = None) -> str:
-    """Rotate levels post by post: each day has len(slots) posts, counted continuously."""
+def slot_index(cfg: dict, when: dt.datetime | None = None) -> int:
     when = when or now_local(cfg)
-    slots = cfg["schedule"]["slots"]
-    idx = slots.index(current_slot(cfg, when))
+    return cfg["schedule"]["slots"].index(current_slot(cfg, when))
+
+
+def format_for(cfg: dict, when: dt.datetime | None = None) -> str:
+    """classic | text | flags | letters for the slot closest to `when` (alternates day by day)."""
+    when = when or now_local(cfg)
+    fmts = cfg["schedule"]["slots"][slot_index(cfg, when)].get("formats", ["classic"])
+    return fmts[when.date().toordinal() % len(fmts)]
+
+
+def level_for(cfg: dict, when: dt.datetime | None = None) -> str:
+    """Level for a classic quiz: rotates through cfg['levels'] from one classic post to the next."""
+    when = when or now_local(cfg)
+    fmts = cfg["schedule"]["slots"][slot_index(cfg, when)].get("formats", ["classic"])
     levels = cfg.get("levels", list(LEVELS))
-    return levels[(when.date().toordinal() * len(slots) + idx) % len(levels)]
+    return levels[(when.date().toordinal() // len(fmts)) % len(levels)]

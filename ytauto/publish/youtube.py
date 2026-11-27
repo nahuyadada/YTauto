@@ -62,22 +62,49 @@ def upload(video: Path, title: str, description: str, tags: list[str], privacy: 
             "privacy": body.get("status", {}).get("privacyStatus")}
 
 
-def recent_questions(limit: int = 50) -> list[str]:
-    """Questions from the channel's recent uploads (each description lists them as 'Q1. ...')."""
-    import re
-
+def recent_videos(limit: int = 50) -> list[dict]:
+    """The channel's most recent uploads (newest first) with title, description and tags."""
     token = access_token()
     h = {"Authorization": f"Bearer {token}"}
     ch = requests.get("https://www.googleapis.com/youtube/v3/channels",
                       params={"part": "contentDetails", "mine": "true"}, headers=h, timeout=30).json()
     uploads = ch["items"][0]["contentDetails"]["relatedPlaylists"]["uploads"]
-    qs, page = [], None
-    while len(qs) < limit * 5:
+    ids, page = [], None
+    while len(ids) < limit:
         r = requests.get("https://www.googleapis.com/youtube/v3/playlistItems", headers=h, timeout=30, params={
-            "part": "snippet", "playlistId": uploads, "maxResults": 50, **({"pageToken": page} if page else {})}).json()
-        for it in r.get("items", []):
-            qs += re.findall(r"^Q\d+\. (.+)$", it["snippet"].get("description", ""), flags=re.M)
+            "part": "contentDetails", "playlistId": uploads, "maxResults": 50, **({"pageToken": page} if page else {})}).json()
+        ids += [it["contentDetails"]["videoId"] for it in r.get("items", [])]
         page = r.get("nextPageToken")
-        if not page or len(r.get("items", [])) == 0:
+        if not page or not r.get("items"):
             break
+    out = []
+    ids = ids[:limit]
+    for k in range(0, len(ids), 50):
+        r = requests.get("https://www.googleapis.com/youtube/v3/videos", headers=h, timeout=30,
+                         params={"part": "snippet", "id": ",".join(ids[k:k + 50])}).json()
+        for v in r.get("items", []):
+            sn = v["snippet"]
+            out.append({"id": v["id"], "title": sn["title"], "description": sn.get("description", ""),
+                        "tags": sn.get("tags", []), "published": sn["publishedAt"]})
+    out.sort(key=lambda v: v["published"], reverse=True)
+    return out
+
+
+def recent_questions(limit: int = 50) -> list[str]:
+    """Questions from the channel's recent uploads (each description lists them as 'Q1. ...')."""
+    import re
+
+    qs = []
+    for v in recent_videos(limit):
+        qs += re.findall(r"^Q\d+\. (.+)$", v["description"], flags=re.M)
     return qs
+
+
+def recent_items(fmt: str, limit: int = 50) -> list[str]:
+    """Answers/items of recent ladder videos of one format (newest first), stored invisibly as tags
+    'kio-<fmt>:<item>' so the description doesn't spoil the answers."""
+    prefix = f"kio-{fmt}:"
+    items = []
+    for v in recent_videos(limit):
+        items += [t[len(prefix):] for t in v["tags"] if t.startswith(prefix)]
+    return items

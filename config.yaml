@@ -29,13 +29,15 @@ audio:
 
 schedule:
   timezone: America/New_York
-  slots:
+  slots:                    # each slot alternates its formats day by day
     - time: "12:00"
+      formats: [classic, text]       # classic 4-question quiz / "How Smart Are You?" ladder
     - time: "19:00"
+      formats: [flags, letters]      # Flag Quiz ladder / Missing Letters ladder
 
-# Every video has ONE level; all its questions match it. Levels rotate post by post through
-# this list (2 posts/day). Easy is listed twice so half of all posts are Easy:
-# noon = Easy every day, evening alternates Medium / Hard.
+# Classic quizzes have ONE level for all their questions, rotating through this list from one
+# classic post to the next (Easy listed twice = half of classic posts are Easy).
+# Ladder formats always climb EASY -> MEDIUM -> HARD -> IMPOSSIBLE inside the video.
 levels: [easy, medium, easy, hard]
 
 # Theme rotates by weekday (in schedule.timezone). Colors: background top/bottom + accent.
@@ -61,12 +63,18 @@ youtube:
 # Permanent pronunciation fixes for the voice (on-screen text is unchanged).
 # Each quiz can also add its own "pronounce" map. Format: "Word as written": "phonetic respelling"
 pronounce:
-  Versailles: "vair-SIGH"
-  Worcestershire: "WUSS-ter-sheer"
-  Worcester: "WUSS-ter"
-  gnocchi: "NYOK-ee"
+  # Use lowercase respellings: ALL-CAPS syllables get spelled out letter by letter ("DOR" -> D-O-R).
+  Versailles: "vair-sigh"
+  Worcestershire: "wooster-sheer"
+  Worcester: "wooster"
+  gnocchi: "noh-kee"
   pho: "fuh"
-  acai: "ah-sah-EE"
-  quinoa: "KEEN-wah"
-  Reykjavik: "RAKE-yah-vick"
-  Tutankhamun: "too-tahng-KAH-moon"
+  acai: "ah-sah-yee"
+  quinoa: "keen-wah"
+  Reykjavik: "rake-yah-vick"
+  Tutankhamun: "too-tahng-kah-moon"
+  Andorra: "an-dora"
+  Kazakhstan: "kah-zahk-stahn"
+  Liechtenstein: "lick-ten-stine"
+  Kiribati: "keeree-bas"
+  Vinci: "vin-chee"

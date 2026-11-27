@@ -32,67 +32,28 @@ def tier_of(i):
     return TIERS[-1][0], TIERS[-1][1]
 
 
-# ------------------------------------------------------------------ flags (drawn in code)
-def _hex(h):
-    h = h.lstrip("#")
-    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+# ------------------------------------------------------------------ flags (open-source SVGs)
+def draw_flag(code: str, max_w=390, max_h=300) -> Image.Image:
+    """Render assets/flags/<code>.svg (lipis/flag-icons, MIT) with a white frame and shadow."""
+    import io
 
+    import cairosvg
 
-FLAGS = {  # name: (height/width ratio, draw spec)
-    "Japan": (2 / 3, ("disc", "#FFFFFF", "#BC002D", 0.3)),
-    "France": (2 / 3, ("v3", "#0055A4", "#FFFFFF", "#EF4135")),
-    "Germany": (3 / 5, ("h3", "#000000", "#DD0000", "#FFCE00")),
-    "Italy": (2 / 3, ("v3", "#009246", "#F1F2F1", "#CE2B37")),
-    "Sweden": (10 / 16, ("nordic", "#006AA7", "#FECC02")),
-    "Switzerland": (1.0, ("swiss", "#DA291C", "#FFFFFF")),
-    "Nigeria": (1 / 2, ("v3", "#008751", "#FFFFFF", "#008751")),
-    "Austria": (2 / 3, ("h3", "#C8102E", "#FFFFFF", "#C8102E")),
-    "Estonia": (7 / 11, ("h3", "#0072CE", "#000000", "#FFFFFF")),
-    "Romania": (2 / 3, ("v3", "#002B7F", "#FCD116", "#CE1126")),
-    "Ireland": (1 / 2, ("v3", "#169B62", "#FFFFFF", "#FF883E")),
-    "Ukraine": (2 / 3, ("h2", "#0057B7", "#FFD700")),
-}
+    from .config import ASSETS
 
-
-def draw_flag(name: str, max_w=390, max_h=300) -> Image.Image:
-    ratio, spec = FLAGS[name]
     w = max_w
-    h = int(w * ratio)
+    h = int(w * 3 / 4)
     if h > max_h:
         h = max_h
-        w = int(h / ratio)
-    ss = 3
-    W, H = w * ss, h * ss
-    img = Image.new("RGB", (W, H), "white")
-    d = ImageDraw.Draw(img)
-    kind = spec[0]
-    if kind == "v3":
-        for i, c in enumerate(spec[1:4]):
-            d.rectangle([i * W / 3, 0, (i + 1) * W / 3, H], fill=_hex(c))
-    elif kind == "h3":
-        for i, c in enumerate(spec[1:4]):
-            d.rectangle([0, i * H / 3, W, (i + 1) * H / 3], fill=_hex(c))
-    elif kind == "h2":
-        d.rectangle([0, 0, W, H / 2], fill=_hex(spec[1]))
-        d.rectangle([0, H / 2, W, H], fill=_hex(spec[2]))
-    elif kind == "disc":
-        d.rectangle([0, 0, W, H], fill=_hex(spec[1]))
-        r = H * spec[3]
-        d.ellipse([W / 2 - r, H / 2 - r, W / 2 + r, H / 2 + r], fill=_hex(spec[2]))
-    elif kind == "nordic":  # 5:2:9 x 4:2:4
-        d.rectangle([0, 0, W, H], fill=_hex(spec[1]))
-        d.rectangle([W * 5 / 16, 0, W * 7 / 16, H], fill=_hex(spec[2]))
-        d.rectangle([0, H * 4 / 10, W, H * 6 / 10], fill=_hex(spec[2]))
-    elif kind == "swiss":  # 32-unit grid, arms 6 wide, 20 long
-        d.rectangle([0, 0, W, H], fill=_hex(spec[1]))
-        u = W / 32
-        d.rectangle([6 * u, 13 * u, 26 * u, 19 * u], fill=_hex(spec[2]))
-        d.rectangle([13 * u, 6 * u, 19 * u, 26 * u], fill=_hex(spec[2]))
-    img = img.resize((w, h), Image.LANCZOS)
+        w = int(h * 4 / 3)
+    png = cairosvg.svg2png(url=str(ASSETS / "flags" / f"{code}.svg"), output_width=w * 2, output_height=h * 2)
+    raw = Image.open(io.BytesIO(png)).convert("RGBA")
+    img = Image.new("RGBA", raw.size, (255, 255, 255, 255))
+    img.alpha_composite(raw)  # transparent areas (e.g. Nepal's shape) become white
+    img = img.convert("RGB").resize((w, h), Image.LANCZOS)
     framed = Image.new("RGBA", (w + 16, h + 16), (255, 255, 255, 255))
     framed.paste(img, (8, 8))
-    mask = rounded(w + 16, h + 16, 14, (255, 255, 255, 255)).getchannel("A")
-    framed.putalpha(mask)
+    framed.putalpha(rounded(w + 16, h + 16, 14, (255, 255, 255, 255)).getchannel("A"))
     return shadowed(framed, 18, (0, 12), 110)[0]
 
 
@@ -150,15 +111,26 @@ class LadderRenderer(Renderer):
         quiz = {"theme": spec["theme"], "title": spec["banner"], "difficulty": "medium",
                 "pronounce": spec.get("pronounce", {}), "questions": []}
         super().__init__(cfg, quiz, engine=engine, seed=7)
+        spec.setdefault("outro", "How many did you get? Comment your score!")
+        spec.setdefault("intro", {
+            "flags": "Name these ten flags! They get harder. Only one percent get number ten!",
+            "letters": f"Guess these ten {spec.get('topic', 'words').lower()} from their missing letters! Only one percent get number ten!",
+            "text": "Ten questions. They get harder. Only one percent get number ten!",
+        }[spec["kind"]])
         self.spec = spec
         self.items = spec["items"]
         assert len(self.items) == 10
 
     # ---------------- timeline
-    def build(self):
+    def script(self):
+        """(intro, outro, every spoken line) — used by the pronunciation check."""
+        self._script()
+        lines = [self.spec["intro"]] + [x for pair in zip(self._say_q, self._say_a) for x in pair if x] + [self.spec["outro"]]
+        return self.spec["intro"], self.spec["outro"], lines
+
+    def _script(self):
         sp, items = self.spec, self.items
         kind = sp["kind"]
-        lines = [sp["intro"], sp["outro"]]
         starts = {0, 3, 6, 9}
         say_q, say_a = [], []
         for i, it in enumerate(items):
@@ -173,7 +145,15 @@ class LadderRenderer(Renderer):
                 a = f"{a} {sp['final_fact']}"
             say_q.append(q)
             say_a.append(a)
-            lines += [x for x in (q, a) if x]
+        self._say_q, self._say_a = say_q, say_a
+
+    def build(self):
+        sp, items = self.spec, self.items
+        kind = sp["kind"]
+        starts = {0, 3, 6, 9}
+        self._script()
+        say_q, say_a = self._say_q, self._say_a
+        lines = [sp["intro"], sp["outro"]] + [x for x in say_q + say_a if x]
         voiced = {t: self.tts.say(t) for t in dict.fromkeys(lines)}
         dur = lambda t: (len(voiced[t][0]) / voiced[t][1]) if t else 0.0
 
@@ -258,7 +238,7 @@ class LadderRenderer(Renderer):
             _, color = tier_of(i)
             self.answers.append(text_sprite(it["answer"], 56, color, 700, stroke=5, stroke_fill=(0, 0, 0),
                                             max_w=470 if sp["kind"] == "text" else (560 if sp["kind"] == "letters" else 390)))
-        self.big_answers = [text_sprite(it["answer"].upper(), 92, tier_of(i)[1], 700, stroke=8,
+        self.big_answers = [text_sprite(it["answer"].upper(), 92 if sp["kind"] != "text" else 70, tier_of(i)[1], 700, stroke=8,
                                         stroke_fill=(0, 0, 0), max_w=980) for i, it in enumerate(self.items)]
         self.big_nums = [text_sprite(f"#{i + 1}", 92, (255, 255, 255), 700, stroke=8, stroke_fill=(0, 0, 0))
                          for i in range(10)]
@@ -271,7 +251,7 @@ class LadderRenderer(Renderer):
                 self.puzzles.append(letters_sprite(it["answer"], hid, False))
                 self.solved.append(letters_sprite(it["answer"], hid, True))
         elif sp["kind"] == "flags":
-            self.clues = [draw_flag(it["flag"]) for it in self.items]
+            self.clues = [draw_flag(it["flag"]) for it in self.items]  # it["flag"] = ISO code
         else:
             self.clues = []
             for i, it in enumerate(self.items):
