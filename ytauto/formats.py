@@ -96,6 +96,49 @@ def draw_flag(name: str, max_w=390, max_h=300) -> Image.Image:
     return shadowed(framed, 18, (0, 12), 110)[0]
 
 
+# ------------------------------------------------------------------ missing letters
+HIDE_BY_SLOT = [2, 2, 2, 3, 3, 4, 5, 5, 6, 7]
+
+
+def mask_word(word: str, n_hide: int, seed: int) -> list[bool]:
+    """Which letters to hide. Never the first letter or spaces; at most len-2 letters hidden."""
+    import random
+
+    idx = [i for i, ch in enumerate(word) if i > 0 and ch.isalpha()]
+    n = max(1, min(n_hide, len(idx) - 1))
+    rng = random.Random(seed)
+    hidden = set(rng.sample(idx, n))
+    return [i in hidden for i in range(len(word))]
+
+
+def letters_sprite(word: str, hidden: list[bool], reveal: bool, color_new=(74, 222, 128), size=96):
+    """Letters on an even grid; each hidden letter is its own dash (or shown in green once revealed)."""
+    from .graphics import font, text_w
+
+    f = font(size, 700)
+    slot = int(max(text_w(f, "W"), text_w(f, "M")) * 0.92)
+    gap = int(size * 0.16)
+    n = len(word)
+    total = n * slot + gap * (n - 1)
+    if total > 1000:
+        return letters_sprite(word, hidden, reveal, color_new, int(size * 1000 / total))
+    img = Image.new("RGBA", (total + 20, int(size * 1.45)), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    x = 10
+    base = size * 1.18
+    for ch, hid in zip(word.upper(), hidden):
+        if ch != " ":
+            if hid and not reveal:
+                bw, bh = slot * 0.8, max(6, size * 0.1)
+                d.rounded_rectangle([x + (slot - bw) / 2, base - bh, x + (slot + bw) / 2, base], bh / 2,
+                                    fill=(255, 255, 255), outline=(0, 0, 0), width=3)
+            else:
+                d.text((x + slot / 2, size * 0.66), ch, font=f, fill=(color_new if hid else (255, 255, 255)),
+                       anchor="mm", stroke_width=7, stroke_fill=(0, 0, 0))
+        x += slot + gap
+    return img
+
+
 # ------------------------------------------------------------------ renderer
 class LadderRenderer(Renderer):
     """spec = {"kind": "flags"|"text", "banner": "FLAG QUIZ", "theme": "Geography",
@@ -145,7 +188,7 @@ class LadderRenderer(Renderer):
             q, a = say_q[i], say_a[i]
             if q:
                 mx_clips.append((q, t + 0.1))
-            base = 3 if kind == "flags" else max(3, math.ceil(dur(q) + 1.0))
+            base = 3 if kind == "flags" else 4 if kind == "letters" else max(3, math.ceil(dur(q) + 1.0))
             if i == 9:
                 base += 1
             cd = t + (0.5 if kind == "text" else (0.3 + dur(q) if q else 0.3))
@@ -200,7 +243,7 @@ class LadderRenderer(Renderer):
         # list sprites
         self.row_y = {}
         self.tier_heads = []
-        y = 470 if sp["kind"] == "flags" else 545
+        y = 545 if sp["kind"] == "text" else 470
         step = 76
         for label, color, rng_ in TIERS:
             self.tier_heads.append((text_sprite(label, 52, color, 700, stroke=5, stroke_fill=(0, 0, 0)), y))
@@ -214,13 +257,20 @@ class LadderRenderer(Renderer):
         for i, it in enumerate(self.items):
             _, color = tier_of(i)
             self.answers.append(text_sprite(it["answer"], 56, color, 700, stroke=5, stroke_fill=(0, 0, 0),
-                                            max_w=390 if sp["kind"] == "flags" else 470))
+                                            max_w=470 if sp["kind"] == "text" else (560 if sp["kind"] == "letters" else 390)))
         self.big_answers = [text_sprite(it["answer"].upper(), 92, tier_of(i)[1], 700, stroke=8,
                                         stroke_fill=(0, 0, 0), max_w=980) for i, it in enumerate(self.items)]
         self.big_nums = [text_sprite(f"#{i + 1}", 92, (255, 255, 255), 700, stroke=8, stroke_fill=(0, 0, 0))
                          for i in range(10)]
         # clues
-        if sp["kind"] == "flags":
+        if sp["kind"] == "letters":
+            self.clues = []
+            self.puzzles, self.solved = [], []
+            for i, it in enumerate(self.items):
+                hid = mask_word(it["answer"], HIDE_BY_SLOT[i], seed=i * 31 + len(it["answer"]))
+                self.puzzles.append(letters_sprite(it["answer"], hid, False))
+                self.solved.append(letters_sprite(it["answer"], hid, True))
+        elif sp["kind"] == "flags":
             self.clues = [draw_flag(it["flag"]) for it in self.items]
         else:
             self.clues = []
@@ -293,8 +343,11 @@ class LadderRenderer(Renderer):
     def _draw_item(self, img, t, s):
         sl = self.slots[s.data["i"]]
         i = sl["i"]
-        flags = self.spec["kind"] == "flags"
+        kind = self.spec["kind"]
+        flags = kind in ("flags", "letters")  # both use the top area + right-side layout
         paste_center(img, self.banner, self.W / 2, 110)
+        if kind == "letters":
+            return self._draw_letters_item(img, t, sl)
         lt = t - sl["start"]
         # number before reveal, big answer after
         if t < sl["rv"]:
@@ -330,6 +383,27 @@ class LadderRenderer(Renderer):
         else:
             self._owl_at(img, t, mood, gaze, 840, 980, 0.7)
         # engagement prompt during item 6
+        if i == 5 and lt < 2.5:
+            paste_center(img, scaled(self.like_pill, max(0.01, ease_out_back(lt / 0.3))), self.W / 2, 1640)
+
+    def _draw_letters_item(self, img, t, sl):
+        i = sl["i"]
+        lt = t - sl["start"]
+        if t < sl["rv"]:
+            paste_center(img, scaled(self.puzzles[i], max(0.01, ease_out_back(lt / 0.3))), self.W / 2, 250)
+        else:
+            k = 1 + 0.08 * math.sin(math.pi * clamp01((t - sl["rv"]) / 0.35))
+            paste_center(img, scaled(self.solved[i], k), self.W / 2, 250)
+        frac = 1.0 if t >= sl["rv"] else (clamp01((t - sl["cd"]) / sl["T"]) if t >= sl["cd"] else 0.0)
+        self._timer(img, frac, self.W / 2, 345)
+        self._draw_list(img, t, i)
+        if t < sl["cd"]:
+            mood, gaze = "normal", (-0.5, -0.3)
+        elif t < sl["rv"]:
+            mood, gaze = ("worried" if sl["rv"] - t < 1.5 else "normal"), (0.0, -1.0)
+        else:
+            mood, gaze = "smug", (0.0, 0.0)
+        self._owl_at(img, t, mood, gaze, 830, 900, 0.85)
         if i == 5 and lt < 2.5:
             paste_center(img, scaled(self.like_pill, max(0.01, ease_out_back(lt / 0.3))), self.W / 2, 1640)
 

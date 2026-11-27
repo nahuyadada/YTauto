@@ -1,0 +1,20 @@
+{
+  "kind": "letters",
+  "banner": "MISSING LETTERS",
+  "theme": "Geography",
+  "intro": "Guess these ten countries from their missing letters! Only one percent get number ten!",
+  "outro": "How many did you get? Comment your score!",
+  "pronounce": {"Liechtenstein": "LICK-ten-stine"},
+  "items": [
+    {"answer": "Canada"},
+    {"answer": "Japan"},
+    {"answer": "Brazil"},
+    {"answer": "Germany"},
+    {"answer": "Australia"},
+    {"answer": "Argentina"},
+    {"answer": "Switzerland"},
+    {"answer": "Portugal"},
+    {"answer": "Indonesia"},
+    {"answer": "Liechtenstein"}
+  ]
+}
