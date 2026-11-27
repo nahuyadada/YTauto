@@ -5,3 +5,4 @@ scipy
 pillow
 pyyaml
 requests
+wordfreq

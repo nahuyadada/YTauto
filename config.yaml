@@ -57,3 +57,16 @@ meta:
 youtube:
   privacy: public      # forced to private by YouTube until the API audit is approved
   category: "27"       # Education
+
+# Permanent pronunciation fixes for the voice (on-screen text is unchanged).
+# Each quiz can also add its own "pronounce" map. Format: "Word as written": "phonetic respelling"
+pronounce:
+  Versailles: "vair-SIGH"
+  Worcestershire: "WUSS-ter-sheer"
+  Worcester: "WUSS-ter"
+  gnocchi: "NYOK-ee"
+  pho: "fuh"
+  acai: "ah-sah-EE"
+  quinoa: "KEEN-wah"
+  Reykjavik: "RAKE-yah-vick"
+  Tutankhamun: "too-tahng-KAH-moon"

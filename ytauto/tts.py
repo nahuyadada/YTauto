@@ -11,6 +11,7 @@ import numpy as np
 import soundfile as sf
 
 from .config import CACHE
+from .speech import speakable
 
 KOKORO_DIR = CACHE / "kokoro"
 KOKORO_FILES = {
@@ -20,13 +21,15 @@ KOKORO_FILES = {
 
 
 class TTS:
-    def __init__(self, cfg: dict, engine: str | None = None):
+    def __init__(self, cfg: dict, engine: str | None = None, pronounce: dict | None = None):
+        self.pronounce = pronounce or {}
         self.engine = engine or cfg["tts"]["engine"]
         self.opts = cfg["tts"][self.engine]
         self._kokoro_model = None
         (CACHE / "tts").mkdir(parents=True, exist_ok=True)
 
     def say(self, text: str) -> tuple[np.ndarray, int]:
+        text = speakable(text, self.pronounce)  # fix pronunciation (see ytauto/speech.py)
         key = hashlib.sha1(f"{self.engine}|{sorted(self.opts.items())}|{text}".encode()).hexdigest()
         path = CACHE / "tts" / f"{key}.wav"
         if not path.exists():

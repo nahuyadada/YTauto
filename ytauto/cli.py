@@ -30,6 +30,9 @@ def main(argv=None):
     u.add_argument("--privacy", help="override YouTube privacy (public/unlisted/private)")
     u.add_argument("--dry-run", action="store_true", help="render only, do not upload")
 
+    sp = sub.add_parser("speech", help="show exactly how every line will be pronounced, flagging risky words")
+    sp.add_argument("quiz")
+
     po = sub.add_parser("post", help="retry posting an already-run quiz to specific platforms (no re-check)")
     po.add_argument("quiz")
     po.add_argument("--platforms", required=True)
@@ -82,6 +85,9 @@ def main(argv=None):
 
     elif a.cmd == "run":
         run(cfg, a)
+
+    elif a.cmd == "speech":
+        speech_report(cfg, a.quiz)
 
     elif a.cmd == "post":
         a.dry_run = False
@@ -157,3 +163,40 @@ def run(cfg, a, skip_checks=False):
     print(json.dumps({"video": str(out), "posted": results, "errors": errors}, indent=2))
     if errors and not results:
         sys.exit(1)
+
+
+def speech_report(cfg, path):
+    """Print each spoken line as the voice will read it, plus phonemes for risky words."""
+    from .quiz import load_quiz
+    from .render import Renderer
+    from .speech import risky_words, speakable
+
+    quiz = load_quiz(path)
+    r = Renderer(cfg, quiz)
+    pron = {**(cfg.get("pronounce") or {}), **(quiz.get("pronounce") or {})}
+    _, _, lines = r.script()
+    phon = None
+    try:
+        from .tts import KOKORO_DIR
+        from kokoro_onnx import Kokoro
+
+        k = Kokoro(str(KOKORO_DIR / "kokoro-v1.0.onnx"), str(KOKORO_DIR / "voices-v1.0.bin"))
+        lang = cfg["tts"]["kokoro"].get("lang", "en-us")
+        phon = lambda t: k.tokenizer.phonemize(t, lang)
+    except Exception as e:
+        print(f"(phonemes unavailable: {e})")
+    flagged = {}
+    for line in lines:
+        spoken = speakable(line, pron)
+        print(f"TEXT : {line}")
+        if spoken != line:
+            print(f"SAYS : {spoken}")
+        for w in risky_words(spoken):
+            flagged.setdefault(w, phon(w) if phon else "")
+        print()
+    print("=== CHECK THESE WORDS (word -> phonemes the voice will use) ===")
+    for w, p in flagged.items():
+        print(f"  {w:28} /{p}/")
+    if not flagged:
+        print("  (none)")
+    print('If any would be mispronounced, add to the quiz JSON: "pronounce": {"Word": "phonetic respelling"}')

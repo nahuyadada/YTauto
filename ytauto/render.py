@@ -48,15 +48,15 @@ class Renderer:
         self.accent = hex_rgb(self.theme["accent"])
         self.level = normalize_level(quiz.get("difficulty"))
         self.hard = self.level == "hard"
-        self.tts = TTS(cfg, engine)
+        self.tts = TTS(cfg, engine, pronounce={**(cfg.get("pronounce") or {}), **(quiz.get("pronounce") or {})})
         self.rng = random.Random(seed if seed is not None else hash(quiz["title"]))
         self.scenes: list[Scene] = []
 
     # ------------------------------------------------------------------ timeline
-    def build(self):
+    def script(self):
+        """Every line the voice will speak, in order: (intro, outro, all_lines)."""
         q = self.quiz
         n = len(q["questions"])
-        self.lines = []  # (text, at)
         theme = self.theme["name"]
         count = NUMBER_WORDS[n].capitalize()
         intro = q.get("intro") or {
@@ -65,13 +65,21 @@ class Renderer:
             "hard": f"Hard mode! {count} {theme} questions. Only true know-it-alls get these. Go!",
         }[self.level]
         outro = q.get("outro") or "How many did you get? Comment your score, and follow for more. Hoo hoo!"
-        voiced = {}
-        texts = [intro, outro]
+        texts = [intro]
         for qq in q["questions"]:
-            ans = qq["options"][qq["answer"]]
-            opener = self.rng.choice(["It's {a}!", "The answer is {a}!", "{a}!", "Correct answer: {a}!"])
-            qq["_reveal"] = (opener.format(a=ans) + " " + qq.get("fact", "")).strip()
+            if "_reveal" not in qq:
+                ans = qq["options"][qq["answer"]]
+                opener = self.rng.choice(["It's {a}!", "The answer is {a}!", "{a}!", "Correct answer: {a}!"])
+                qq["_reveal"] = (opener.format(a=ans) + " " + qq.get("fact", "")).strip()
             texts += [qq["q"], qq["_reveal"]]
+        texts.append(outro)
+        return intro, outro, texts
+
+    def build(self):
+        q = self.quiz
+        self.lines = []
+        intro, outro, texts = self.script()
+        voiced = {}
         t0 = time.time()
         for t in texts:
             voiced[t] = self.tts.say(t)
