@@ -31,7 +31,8 @@ schedule:
   timezone: America/New_York
   slots:                    # each slot alternates its formats day by day
     - time: "12:00"
-      formats: [classic, text]       # classic 4-question quiz / "How Smart Are You?" ladder
+      formats: [ranking, text]       # TOP-10 ranking countdown / "How Smart Are You?" ladder
+                                     # (classic 4-question quiz retired for low views; code kept)
     - time: "19:00"
       formats: [flags, letters]      # Flag Quiz ladder / Missing Letters ladder
 

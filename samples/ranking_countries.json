@@ -1,0 +1,20 @@
+{
+  "kind": "ranking",
+  "topic": "Largest Countries",
+  "theme": "Geography",
+  "title": "TOP 10 BIGGEST countries 🌍 Guess #1! #shorts",
+  "source": "CIA World Factbook (total area)",
+  "final_fact": "It's even bigger than the whole surface of Pluto!",
+  "items": [
+    {"rank": 1, "name": "Russia", "value": 17.10, "label": "17.1M km²", "flag": "ru"},
+    {"rank": 2, "name": "Canada", "value": 9.98, "label": "9.98M km²", "flag": "ca"},
+    {"rank": 3, "name": "United States", "value": 9.83, "label": "9.83M km²", "flag": "us"},
+    {"rank": 4, "name": "China", "value": 9.60, "label": "9.6M km²", "flag": "cn"},
+    {"rank": 5, "name": "Brazil", "value": 8.52, "label": "8.52M km²", "flag": "br"},
+    {"rank": 6, "name": "Australia", "value": 7.74, "label": "7.74M km²", "flag": "au"},
+    {"rank": 7, "name": "India", "value": 3.29, "label": "3.29M km²", "flag": "in"},
+    {"rank": 8, "name": "Argentina", "value": 2.78, "label": "2.78M km²", "flag": "ar"},
+    {"rank": 9, "name": "Kazakhstan", "value": 2.72, "label": "2.72M km²", "flag": "kz"},
+    {"rank": 10, "name": "Algeria", "value": 2.38, "label": "2.38M km²", "flag": "dz"}
+  ]
+}

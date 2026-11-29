@@ -91,6 +91,10 @@ def renderer(cfg, kind, data, engine=None):
         from .render import Renderer
 
         return Renderer(cfg, data, engine=engine)
+    if kind == "ranking":
+        from .ranking import RankingRenderer
+
+        return RankingRenderer(cfg, data, engine=engine)
     from .formats import LadderRenderer
 
     return LadderRenderer(cfg, data, engine=engine)
@@ -118,7 +122,7 @@ def _yt_history():
 
 
 def today(cfg):
-    from .ladder import letters_topics
+    from .ladder import letters_topics, ranking_topics
     from .quiz import recent_questions
 
     now = now_local(cfg)
@@ -138,6 +142,11 @@ def today(cfg):
                     recent_answers_do_not_repeat=yt_items.get("letters", [])[:120])
     elif fmt == "flags":
         info.update(note="Run make-flags; flags are picked automatically.")
+    elif fmt == "ranking":
+        recent = yt_items.get("ranking", [])
+        info.update(suggested_topics=[t for t in ranking_topics() if not any(
+            r == "".join(ch for ch in t.lower() if ch.isalnum() or ch == " ").strip() for r in recent[:30])],
+            recent_topics_do_not_repeat=recent[:30])
     print(json.dumps(info, indent=2, ensure_ascii=False))
 
 
